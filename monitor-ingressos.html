@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor de Ingressos — Fluminense x Bahia</title>
+<style>
+  :root {
+    --grena: #7A1229;
+    --verde: #00613C;
+    --bg: #f4f2ee;
+    --card: #ffffff;
+    --text: #1d1a17;
+    --muted: #6b6560;
+    --border: #e2ddd6;
+    --ok: #0a7a3d;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14110f;
+      --card: #201c19;
+      --text: #ece7e1;
+      --muted: #a39c94;
+      --border: #37312c;
+      --ok: #34d27b;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --shadow: 0 1px 3px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 1.25rem;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 1rem; }
+
+  header.hero {
+    background: linear-gradient(135deg, var(--grena) 0%, #4d0b1a 60%, var(--verde) 130%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 1.5rem 1.5rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .hero .comp { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; opacity: .85; }
+  .hero h1 { font-size: 1.6rem; margin: .2rem 0 .3rem; }
+  .hero .meta { font-size: .95rem; opacity: .92; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 1rem; margin-bottom: .75rem; }
+
+  .countdown { display: flex; gap: .75rem; justify-content: space-between; text-align: center; }
+  .cd-box { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: .7rem .25rem; }
+  .cd-box b { display: block; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+  .cd-box span { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  #matchday { text-align: center; font-weight: 600; color: var(--ok); display: none; margin-top: .5rem; }
+
+  .status-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .status-btn {
+    flex: 1 1 140px;
+    padding: .65rem .5rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .06s ease;
+  }
+  .status-btn:active { transform: scale(.97); }
+  .status-btn[data-active="true"][data-status="fechada"] { border-color: var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
+  .status-btn[data-active="true"][data-status="aberta"]  { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+  .status-btn[data-active="true"][data-status="esgotado"]{ border-color: var(--danger); color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--card)); }
+  .lastcheck { margin-top: .75rem; font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .lastcheck button {
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 8px; padding: .3rem .7rem; font-size: .8rem; cursor: pointer;
+  }
+
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
+  .links a {
+    display: block; padding: .75rem .9rem; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); text-decoration: none; font-size: .9rem;
+  }
+  .links a b { display: block; font-size: .95rem; }
+  .links a span { color: var(--muted); font-size: .78rem; word-break: break-all; }
+  .links a:hover { border-color: var(--grena); }
+  @media (prefers-color-scheme: dark) { .links a:hover { border-color: #c9526d; } }
+
+  .check-all {
+    width: 100%; margin-top: .75rem; padding: .8rem;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: var(--verde); color: #fff; font-size: .95rem; font-weight: 700;
+  }
+  .check-all:hover { filter: brightness(1.1); }
+
+  textarea {
+    width: 100%; min-height: 90px; resize: vertical;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: .7rem .8rem; font: inherit; font-size: .9rem;
+  }
+  .saved { font-size: .78rem; color: var(--muted); margin-top: .35rem; min-height: 1.1em; }
+
+  .alert {
+    border-left: 4px solid var(--warn);
+    background: color-mix(in srgb, var(--warn) 8%, var(--card));
+    border-radius: 10px; padding: .8rem 1rem; font-size: .88rem;
+  }
+  .alert b { color: var(--warn); }
+  ul.tips { padding-left: 1.2rem; font-size: .9rem; display: grid; gap: .35rem; }
+  footer { text-align: center; font-size: .78rem; color: var(--muted); padding-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="comp">Brasileirão 2026 · Monitor de Ingressos</div>
+    <h1>Fluminense × Bahia</h1>
+    <div class="meta">📅 Quarta, 29/07/2026 · ⏰ 21h30 · 🏟️ Maracanã, Rio de Janeiro</div>
+  </header>
+
+  <section class="card">
+    <h2>⏳ Contagem regressiva para o jogo</h2>
+    <div class="countdown" id="countdown">
+      <div class="cd-box"><b id="cd-d">–</b><span>dias</span></div>
+      <div class="cd-box"><b id="cd-h">–</b><span>horas</span></div>
+      <div class="cd-box"><b id="cd-m">–</b><span>min</span></div>
+      <div class="cd-box"><b id="cd-s">–</b><span>seg</span></div>
+    </div>
+    <div id="matchday">🎉 É hoje! Bom jogo!</div>
+  </section>
+
+  <section class="card">
+    <h2>🎫 Status da venda</h2>
+    <div class="status-row">
+      <button class="status-btn" data-status="fechada">🟡 Ainda não abriu</button>
+      <button class="status-btn" data-status="aberta">🟢 Venda aberta</button>
+      <button class="status-btn" data-status="esgotado">🔴 Esgotado</button>
+    </div>
+    <div class="lastcheck">
+      <button id="mark-check">Registrar verificação agora</button>
+      <span id="lastcheck-label">Nenhuma verificação registrada.</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🔗 Canais oficiais</h2>
+    <div class="links">
+      <a href="https://www.futebolcard.com" target="_blank" rel="noopener">
+        <b>FutebolCard</b><span>futebolcard.com — portal de vendas</span>
+      </a>
+      <a href="https://fluminense.futebolcard.com" target="_blank" rel="noopener">
+        <b>FutebolCard · Fluminense</b><span>fluminense.futebolcard.com</span>
+      </a>
+      <a href="https://www.fluminense.com.br/noticias" target="_blank" rel="noopener">
+        <b>Notícias do Fluminense</b><span>fluminense.com.br/noticias</span>
+      </a>
+      <a href="https://www.esporteclubebahia.com.br/ingressos-no-maracana/" target="_blank" rel="noopener">
+        <b>EC Bahia · Visitantes</b><span>esporteclubebahia.com.br</span>
+      </a>
+      <a href="https://fluminense.bepass.com.br" target="_blank" rel="noopener">
+        <b>Biometria facial (Bepass)</b><span>obrigatória para entrar no Maracanã</span>
+      </a>
+    </div>
+    <button class="check-all" id="open-all">🔍 Verificar agora (abre os sites de venda)</button>
+  </section>
+
+  <section class="card">
+    <h2>📝 Anotações (setor, preço, pedido…)</h2>
+    <textarea id="notes" placeholder="Ex.: Setor Leste Inferior — R$ 80 inteira / R$ 40 meia…"></textarea>
+    <div class="saved" id="notes-saved"></div>
+  </section>
+
+  <section class="card">
+    <h2>⚠️ Segurança</h2>
+    <div class="alert">
+      <b>Cuidado com golpes:</b> compre apenas em <b>futebolcard.com</b> ou subdomínios oficiais
+      (ex.: fluminense.futebolcard.com). Há histórico de sites falsos imitando a página de vendas.
+      Desconfie de links recebidos por WhatsApp e de preços muito abaixo da tabela.
+    </div>
+    <ul class="tips" style="margin-top:.75rem">
+      <li>Cadastre a biometria facial no Bepass <b>antes</b> do dia do jogo — sem ela não entra.</li>
+      <li>Meia-entrada exige documento comprobatório na compra e na entrada.</li>
+      <li>Vendas costumam abrir primeiro para sócios e depois para o público geral.</li>
+    </ul>
+  </section>
+
+  <footer>App local — seus dados ficam salvos apenas neste navegador (localStorage). Nenhuma compra é feita automaticamente.</footer>
+</div>
+
+<script>
+(function () {
+  var KICKOFF = new Date('2026-07-29T21:30:00-03:00');
+  var LS = { status: 'fluba.status', check: 'fluba.lastCheck', notes: 'fluba.notes' };
+
+  // Contagem regressiva
+  var d = document.getElementById('cd-d'), h = document.getElementById('cd-h'),
+      m = document.getElementById('cd-m'), s = document.getElementById('cd-s');
+  function tick() {
+    var diff = KICKOFF - new Date();
+    if (diff <= 0) {
+      d.textContent = h.textContent = m.textContent = s.textContent = '0';
+      document.getElementById('matchday').style.display = 'block';
+      return;
+    }
+    d.textContent = Math.floor(diff / 864e5);
+    h.textContent = Math.floor(diff / 36e5) % 24;
+    m.textContent = Math.floor(diff / 6e4) % 60;
+    s.textContent = Math.floor(diff / 1e3) % 60;
+    setTimeout(tick, 1000);
+  }
+  tick();
+
+  // Status da venda
+  var btns = document.querySelectorAll('.status-btn');
+  function setStatus(status) {
+    btns.forEach(function (b) { b.dataset.active = String(b.dataset.status === status); });
+    localStorage.setItem(LS.status, status);
+  }
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () { setStatus(b.dataset.status); });
+  });
+  setStatus(localStorage.getItem(LS.status) || 'fechada');
+
+  // Última verificação
+  var label = document.getElementById('lastcheck-label');
+  function renderCheck() {
+    var ts = localStorage.getItem(LS.check);
+    if (ts) label.textContent = 'Última verificação: ' +
+      new Date(+ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+  document.getElementById('mark-check').addEventListener('click', function () {
+    localStorage.setItem(LS.check, Date.now());
+    renderCheck();
+  });
+  renderCheck();
+
+  // Abrir sites de verificação
+  document.getElementById('open-all').addEventListener('click', function () {
+    ['https://www.futebolcard.com', 'https://fluminense.futebolcard.com',
+     'https://www.fluminense.com.br/noticias'].forEach(function (u) {
+      window.open(u, '_blank', 'noopener');
+    });
+    localStorage.setItem(LS.check, Date.now());
+    renderCheck();
+  });
+
+  // Anotações
+  var notes = document.getElementById('notes'), savedMsg = document.getElementById('notes-saved'), t;
+  notes.value = localStorage.getItem(LS.notes) || '';
+  notes.addEventListener('input', function () {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      localStorage.setItem(LS.notes, notes.value);
+      savedMsg.textContent = 'Salvo ✓';
+      setTimeout(function () { savedMsg.textContent = ''; }, 1500);
+    }, 400);
+  });
+})();
+</script>
+</body>
+</html>
